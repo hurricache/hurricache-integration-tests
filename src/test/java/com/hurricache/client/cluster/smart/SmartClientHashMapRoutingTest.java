@@ -544,7 +544,7 @@ public class SmartClientHashMapRoutingTest extends TestBaseCluster {
         data.put(p("key1"), v("value"));
 
         KeyHintData hint = client.createMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Lock with short TTL on MASTER
         client.setMode(Mode.MASTER);

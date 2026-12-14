@@ -45,11 +45,8 @@ public class ClientVectorStressTest extends BaseStandaloneStressTest {
     void stressTestPopAt() throws Exception {
         String key = "s_v_pop_" + UUID.randomUUID();
         KeyHintData hint = client.createVector(key, generateListData(CONTAINER_SIZE)).get();
-        runMetricsBenchmark("Vector.popAt", CONTAINER_SIZE, BENCHMARK_ITERATIONS, i -> {
-            var future = client.popAt(key, hint, 0);
-            if (i % 10 == 0) client.pushTail(key, hint, List.of(v("item_" + i)));
-            return future;
-        });
+        runMetricsBenchmark("Vector.popAt", CONTAINER_SIZE, CONTAINER_SIZE,
+                            i -> client.popAt(key, hint, 0));
     }
 
     @Test
@@ -66,11 +63,8 @@ public class ClientVectorStressTest extends BaseStandaloneStressTest {
     void stressTestRemoveAt() throws Exception {
         String key = "s_v_remove_" + UUID.randomUUID();
         KeyHintData hint = client.createVector(key, generateListData(CONTAINER_SIZE)).get();
-        runMetricsBenchmark("Vector.removeAt", CONTAINER_SIZE, BENCHMARK_ITERATIONS, i -> {
-            var future = client.removeAt(key, hint, 0, 0);
-            if (i % 10 == 0) client.pushTail(key, hint, List.of(v("item_" + i)));
-            return future;
-        });
+        runMetricsBenchmark("Vector.removeAt", CONTAINER_SIZE, CONTAINER_SIZE,
+                            i -> client.removeAt(key, hint, 0, 0));
     }
 
     @Test

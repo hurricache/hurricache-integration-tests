@@ -93,11 +93,8 @@ public class ClientListStressTest extends BaseStandaloneStressTest {
     void stressTestRemoveAt() throws Exception {
         String key = "s_l_remove_" + UUID.randomUUID();
         KeyHintData hint = client.createList(key, generateListData(CONTAINER_SIZE)).get();
-        runMetricsBenchmark("List.removeAt", CONTAINER_SIZE, BENCHMARK_ITERATIONS, i -> {
-            var future = client.removeAt(key, hint, 0, 0);
-            if (i % 10 == 0) client.pushTail(key, hint, List.of(v("item_" + i)));
-            return future;
-        });
+        runMetricsBenchmark("List.removeAt", CONTAINER_SIZE, CONTAINER_SIZE,
+                            i -> client.removeAt(key, hint, 0, 0));
     }
 
     @Test

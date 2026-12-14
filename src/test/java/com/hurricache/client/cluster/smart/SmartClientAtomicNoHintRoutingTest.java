@@ -293,7 +293,7 @@ public class SmartClientAtomicNoHintRoutingTest extends TestBaseCluster {
         String key = "atomic_add_lock_no_hint_" + UUID.randomUUID();
 
         KeyHintData hint = client.create(key, vi(10)).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         client.setMode(Mode.MASTER);
         LockStatus lock = client.lock(key, LockType.WRITE_LOCK, 100, Duration.ofSeconds(30)).get();
@@ -343,7 +343,7 @@ public class SmartClientAtomicNoHintRoutingTest extends TestBaseCluster {
         String key = "atomic_chained_add_no_hint_" + UUID.randomUUID();
 
         KeyHintData hint = client.create(key, vi(0)).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         client.setMode(Mode.MASTER);
         Number r1 = client.add(key, 10).get();
@@ -366,7 +366,7 @@ public class SmartClientAtomicNoHintRoutingTest extends TestBaseCluster {
         String key = "atomic_chained_add_sub_no_hint_" + UUID.randomUUID();
 
         KeyHintData hint = client.create(key, vi(100)).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         client.setMode(Mode.MASTER);
         Number r1 = client.add(key, 50).get();

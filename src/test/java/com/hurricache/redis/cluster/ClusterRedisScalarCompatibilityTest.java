@@ -14,6 +14,7 @@
  */
 package com.hurricache.redis.cluster;
 
+import com.hurricache.TestBaseCluster;
 import com.hurricache.client.FastCacheAsyncSmartClient;
 import com.hurricache.client.intf.HurriCacheClientInterface;
 import com.hurricache.client.intf.Variant;
@@ -102,9 +103,7 @@ public class ClusterRedisScalarCompatibilityTest extends RedisCompatibilityTestB
 
         assertEquals(1L, jedis.setnx(key, "first"));
         assertEquals(0L, jedis.setnx(key, "second"));
-        awaitReplication(); // Wait for replication
-        Variant result = client.get(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertEqualsVariantString(result, "first");
+        TestBaseCluster.assertEventually(()->"first".equals(new String(client.get(key.getBytes(), null, 0, getGrpcTimeout()).get().bytesValue())));
     }
 
     @Test
@@ -378,9 +377,10 @@ public class ClusterRedisScalarCompatibilityTest extends RedisCompatibilityTestB
         String old = jedis.getSet(key, "new_value");
         assertEquals("old_value", old);
 
-        awaitReplication();
-        Variant result = client.get(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertEqualsVariantString(result, "new_value");
+        TestBaseCluster.assertEventually(() ->
+            "new_value".equals(new String(client.get(key.getBytes(), null, 0, getGrpcTimeout()).get().bytesValue()))
+        );
+
     }
 
     // =========================================================================

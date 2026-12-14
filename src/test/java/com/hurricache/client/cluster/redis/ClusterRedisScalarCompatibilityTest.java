@@ -119,9 +119,12 @@ public class ClusterRedisScalarCompatibilityTest extends RedisCompatibilityTestB
 
         jedis.set(key, "hello");
         jedis.append(key, "_world");
-        Thread.sleep(500); // replication delay
-        Variant result = client.get(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertEqualsVariantString(result, "hello_world");
+
+        com.hurricache.TestBaseCluster.assertEventually(() -> {
+            Variant result = client.get(key.getBytes(), null, 0, getGrpcTimeout()).get();
+            return result != null && "hello_world".equals(
+                    new String(result.bytesValue(), java.nio.charset.StandardCharsets.UTF_8));
+        });
     }
 
     @Test
@@ -410,14 +413,16 @@ public class ClusterRedisScalarCompatibilityTest extends RedisCompatibilityTestB
     @Test
     @DisplayName("Cluster: MSETNX in Redis")
     void testMSetNxInCluster() throws Exception {
-        String key1 = uniqueKeyWithTag("cluster_msetnx1");
-        String key2 = uniqueKeyWithTag("cluster_msetnx2");
+        String prefix = uniqueKeyWithTag("cluster_msetnx");
+        String key1 = prefix + ":1";
+        String key2 = prefix + ":2";
+        String key3 = prefix + ":3";
 
-        // Все ключи новые — создаются
+        // Все ключи новые и находятся в одном слоте — создаются атомарно
         assertEquals(1L, jedis.msetnx(key1, "nx1", key2, "nx2"));
 
         // Хотя бы один существует — ничего не пишется
-        assertEquals(0L, jedis.msetnx(key1, "other", uniqueKeyWithTag("cluster_msetnx3"), "nx3"));
+        assertEquals(0L, jedis.msetnx(key1, "other", key3, "nx3"));
 
         awaitReplication();
         assertEqualsVariantString(client.get(key1.getBytes(), null, 0, getGrpcTimeout()).get(), "nx1");

@@ -508,7 +508,7 @@ public class SmartClientOrderedMapRoutingTest extends TestBaseCluster {
         data.put(OrderedPayload.of("key1".getBytes(), 1L), v("value"));
 
         KeyHintData hint = client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Lock on MASTER
         client.setMode(Mode.MASTER);
@@ -533,7 +533,7 @@ public class SmartClientOrderedMapRoutingTest extends TestBaseCluster {
         data.put(OrderedPayload.of("key1".getBytes(), 1L), v("value"));
 
         KeyHintData hint = client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Lock with short TTL on MASTER
         client.setMode(Mode.MASTER);
@@ -562,7 +562,7 @@ public class SmartClientOrderedMapRoutingTest extends TestBaseCluster {
         data.put(OrderedPayload.of("k5".getBytes(), 5L), vi(50));
 
         KeyHintData hint = client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete range [2, 4] on MASTER
         client.setMode(Mode.MASTER);
@@ -651,7 +651,7 @@ public class SmartClientOrderedMapRoutingTest extends TestBaseCluster {
         data.put(OrderedPayload.of("4".getBytes(), 4L), vi(40));
 
         KeyHintData hint = client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete from min to weight 2 on MASTER
         client.setMode(Mode.MASTER);
@@ -679,7 +679,7 @@ public class SmartClientOrderedMapRoutingTest extends TestBaseCluster {
         data.put(OrderedPayload.of("2".getBytes(), 2L), vi(20));
 
         KeyHintData hint = client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete range [100, 200] - doesn't exist on MASTER
         client.setMode(Mode.MASTER);
@@ -706,7 +706,7 @@ public class SmartClientOrderedMapRoutingTest extends TestBaseCluster {
         data.put(OrderedPayload.of("c".getBytes(), 3L), v("vc"));
 
         KeyHintData hint = client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete without hint - client resolves routing on MASTER
         client.setMode(Mode.MASTER);

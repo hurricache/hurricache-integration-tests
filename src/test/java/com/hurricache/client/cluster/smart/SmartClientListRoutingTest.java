@@ -553,7 +553,7 @@ public class SmartClientListRoutingTest extends TestBaseCluster {
         List<Variant> data = List.of(v("a"), v("b"), v("c"));
 
         KeyHintData hint = client.createList(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete full range with 0,0 on MASTER
         client.setMode(Mode.MASTER);
@@ -577,7 +577,7 @@ public class SmartClientListRoutingTest extends TestBaseCluster {
         List<Variant> data = List.of(v("1"), v("2"), v("3"), v("4"));
 
         KeyHintData hint = client.createList(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete from position 2 to end on MASTER
         client.setMode(Mode.MASTER);
@@ -602,7 +602,7 @@ public class SmartClientListRoutingTest extends TestBaseCluster {
         List<Variant> data = List.of(v("1"), v("2"), v("3"), v("4"));
 
         KeyHintData hint = client.createList(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete from start to position 1 on MASTER
         client.setMode(Mode.MASTER);
@@ -628,7 +628,7 @@ public class SmartClientListRoutingTest extends TestBaseCluster {
         List<Variant> data = List.of(v("1"), v("2"));
 
         KeyHintData hint = client.createList(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete range [10, 20] - doesn't exist on MASTER
         client.setMode(Mode.MASTER);
@@ -652,7 +652,7 @@ public class SmartClientListRoutingTest extends TestBaseCluster {
         List<Variant> data = List.of(v("a"), v("b"), v("c"));
 
         KeyHintData hint = client.createList(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         // Delete without hint - client resolves routing on MASTER
         client.setMode(Mode.MASTER);

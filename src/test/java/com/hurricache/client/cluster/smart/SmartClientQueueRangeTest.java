@@ -61,6 +61,8 @@ public class SmartClientQueueRangeTest extends TestBaseCluster {
 
         KeyHintData hint = client.createQueue(key, items("d", 3)).get();
         assertNotNull(hint);
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         List<Variant> popped = client.setMode(Mode.MASTER).popQueueHead(key, hint, 10).get();
         assertEquals(List.of("d1", "d2", "d3"), toStrings(popped));
@@ -184,10 +186,8 @@ public class SmartClientQueueRangeTest extends TestBaseCluster {
         waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
                 && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
-        List<Variant> popped = client.setMode(Mode.MASTER).popQueueHead(key, 2).get();
-        assertEquals(List.of("n1", "n2"), toStrings(popped));
 
-        Integer size = client.setMode(Mode.MASTER).getSize(key, hint).get();
-        assertEquals(2, size);
+        assertEventually(() -> List.of("n1", "n2").equals(toStrings(client.setMode(Mode.MASTER).popQueueHead(key, 2).get())));
+        assertEventually(() -> client.setMode(Mode.MASTER).getSize(key, hint).get() == 2);
     }
 }

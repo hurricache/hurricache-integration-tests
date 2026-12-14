@@ -36,7 +36,7 @@ public class SmartClientStreamConsistencyTest extends TestBaseCluster {
 
         KeyHintData hint = client.setMode(Mode.MASTER).createList(key, List.of()).get();
         assertNotNull(hint);
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
         List<Variant> data = new ArrayList<>();
         for (int i = 0; i < 200; i++) {
             data.add(v("item_" + i));
@@ -64,7 +64,7 @@ public class SmartClientStreamConsistencyTest extends TestBaseCluster {
 
         KeyHintData hint = client.setMode(Mode.MASTER).createVector(key, List.of()).get();
         assertNotNull(hint);
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
         List<Variant> data = new ArrayList<>();
         for (int i = 0; i < 130; i++) {
             data.add(vi(i));

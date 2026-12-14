@@ -170,19 +170,20 @@ public class ClusterRedisSortedSetCompatibilityTest extends RedisCompatibilityTe
         // ZINCRBY via Redis
         jedis.zincrby(key, 5.0, "counter");
 
-        awaitReplication(); // Wait for replication before gRPC read
-        // Verify via gRPC
-        List<OrderedVariant> grpcZSet = client.getOrderedSet(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertEquals(1, grpcZSet.size());
-        assertEquals("counter", new String(grpcZSet.get(0).bytesValue(), StandardCharsets.UTF_8));
-        assertEquals(15L, grpcZSet.get(0).getOrder());
+        com.hurricache.TestBaseCluster.assertEventually(() -> {
+            List<OrderedVariant> grpcZSet = client.getOrderedSet(key.getBytes(), null, 0, getGrpcTimeout()).get();
+            return grpcZSet.size() == 1
+                    && "counter".equals(new String(grpcZSet.get(0).bytesValue(), StandardCharsets.UTF_8))
+                    && grpcZSet.get(0).getOrder() == 15L;
+        });
 
         // ZINCRBY negative
         jedis.zincrby(key, -3.0, "counter");
 
-        awaitReplication(); // Wait for replication before gRPC read
-        grpcZSet = client.getOrderedSet(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertEquals(12L, grpcZSet.get(0).getOrder());
+        com.hurricache.TestBaseCluster.assertEventually(() -> {
+            List<OrderedVariant> grpcZSet = client.getOrderedSet(key.getBytes(), null, 0, getGrpcTimeout()).get();
+            return grpcZSet.size() == 1 && grpcZSet.get(0).getOrder() == 12L;
+        });
     }
 
     @Test

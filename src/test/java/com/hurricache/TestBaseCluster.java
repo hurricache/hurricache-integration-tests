@@ -214,7 +214,10 @@ public abstract class TestBaseCluster {
         while (System.currentTimeMillis() - start < timeoutMs) {
             try {
                 if (condition.getAsBoolean()) {
-                    System.out.println("Condition met within: " + (System.currentTimeMillis()  - start) + " ms");
+                    long delta = System.currentTimeMillis() - start;
+                    if (delta > 100) {
+                        System.out.println("Condition met within: " + delta + " ms");
+                    }
                     return true;
                 }
             } catch (Exception e) {

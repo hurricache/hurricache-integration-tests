@@ -78,8 +78,12 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
     }
 
     // Массовое создание: ждём, пока последний сгенерированный ключ не дойдёт до backup
-    private void waitForReplication() throws InterruptedException {
-        String sampleKey = generateKey(DATA_SIZE - 1);
+    private void waitForReplication(String prefix) throws InterruptedException {
+        waitForReplication(prefix, DATA_SIZE - 1);
+    }
+
+    private void waitForReplication(String prefix, int lastIndex) throws InterruptedException {
+        String sampleKey = prefix + generateKey(lastIndex);
         waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(sampleKey).get()
                 && client.setMode(Mode.MASTER).containsKey(sampleKey).get());
     }
@@ -147,7 +151,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         startLatch.countDown();
         doneLatch.await();
         CompletableFuture.allOf(futures).join();
-        waitForReplication();
+        waitForReplication(prefix);
         long endTime = System.nanoTime();
 
         double elapsed = (endTime - startTime) / 1_000_000_000.0;
@@ -202,7 +206,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         startLatch.countDown();
         doneLatch.await();
         CompletableFuture.allOf(futures).join();
-        waitForReplication();
+        waitForReplication(prefix);
         long endTime = System.nanoTime();
 
         double elapsed = (endTime - startTime) / 1_000_000_000.0;
@@ -257,7 +261,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         startLatch.countDown();
         doneLatch.await();
         CompletableFuture.allOf(futures).join();
-        waitForReplication();
+        waitForReplication(prefix);
         long endTime = System.nanoTime();
 
         double elapsed = (endTime - startTime) / 1_000_000_000.0;
@@ -283,7 +287,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
             keys.add(key);
             hints.add(hint);
         }
-        waitForReplication();
+        waitForReplication(prefix);
 
         AtomicLong errors = new AtomicLong(0);
         int iterationsPerThread = DATA_SIZE / THREAD_COUNT;
@@ -347,7 +351,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
             keys.add(key);
             hints.add(hint);
         }
-        waitForReplication();
+        waitForReplication(prefix);
 
         AtomicLong errors = new AtomicLong(0);
         int iterationsPerThread = DATA_SIZE / THREAD_COUNT;
@@ -411,7 +415,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
             keys.add(key);
             hints.add(hint);
         }
-        waitForReplication();
+        waitForReplication(prefix);
 
         AtomicLong errors = new AtomicLong(0);
         int iterationsPerThread = DATA_SIZE / THREAD_COUNT;
@@ -479,7 +483,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
             keys.add(key);
             hints.add(hint);
         }
-        waitForReplication();
+        waitForReplication(prefix);
 
         AtomicLong errors = new AtomicLong(0);
         int iterationsPerThread = DATA_SIZE / THREAD_COUNT;
@@ -543,7 +547,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
             keys.add(key);
             hints.add(hint);
         }
-        waitForReplication();
+        waitForReplication(prefix);
 
         AtomicLong errors = new AtomicLong(0);
         int iterationsPerThread = DATA_SIZE / THREAD_COUNT;
@@ -607,7 +611,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
             keys.add(key);
             hints.add(hint);
         }
-        waitForReplication();
+        waitForReplication(prefix);
 
         AtomicLong errors = new AtomicLong(0);
         int iterationsPerThread = DATA_SIZE / THREAD_COUNT;
@@ -715,7 +719,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         CompletableFuture.allOf(createFutures).join();
 
         List<String> keys = new ArrayList<>(keysQueue);
-        waitForReplication();
+        waitForReplication(prefix, totalCreateCount - 1);
 
         // Phase 2: Parallel read
         CountDownLatch readStartLatch = new CountDownLatch(1);
@@ -756,7 +760,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         readStartLatch.countDown();
         readDoneLatch.await();
         CompletableFuture.allOf(readFutures).join();
-        waitForReplication();
+        waitForReplication(prefix, totalCreateCount - 1);
 
         // Phase 3: Parallel update
         CountDownLatch updateStartLatch = new CountDownLatch(1);
@@ -860,7 +864,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         CompletableFuture.allOf(createFutures).join();
 
         List<String> keys = new ArrayList<>(keysQueue);
-        waitForReplication();
+        waitForReplication(prefix, totalCreateCount - 1);
 
         // Phase 2: Parallel read
         CountDownLatch readStartLatch = new CountDownLatch(1);
@@ -901,7 +905,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         readStartLatch.countDown();
         readDoneLatch.await();
         CompletableFuture.allOf(readFutures).join();
-        waitForReplication();
+        waitForReplication(prefix, totalCreateCount - 1);
 
         // Phase 3: Parallel update
         CountDownLatch updateStartLatch = new CountDownLatch(1);
@@ -1005,7 +1009,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         CompletableFuture.allOf(createFutures).join();
 
         List<String> keys = new ArrayList<>(keysQueue);
-        waitForReplication();
+        waitForReplication(prefix, totalCreateCount - 1);
 
         // Phase 2: Parallel read
         CountDownLatch readStartLatch = new CountDownLatch(1);
@@ -1046,7 +1050,7 @@ public class SmartClientBulkStressTest extends TestBaseCluster {
         readStartLatch.countDown();
         readDoneLatch.await();
         CompletableFuture.allOf(readFutures).join();
-        waitForReplication();
+        waitForReplication(prefix, totalCreateCount - 1);
 
         // Phase 3: Parallel update
         CountDownLatch updateStartLatch = new CountDownLatch(1);

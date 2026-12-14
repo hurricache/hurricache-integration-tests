@@ -15,6 +15,7 @@
 package com.hurricache.client.cluster.smart;
 
 import com.hurricache.TestBaseCluster;
+import com.hurricache.client.intf.KeyHintData;
 import com.hurricache.client.intf.Mode;
 import com.hurricache.client.intf.Payload;
 import com.hurricache.client.intf.Variant;
@@ -108,8 +109,8 @@ public class SmartClientContainerAtomicOperationsTest extends TestBaseCluster {
         String key = "add_map_negative_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("counter"), vi(100));
-        client.createMap(key, initialData).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        KeyHintData hint = client.createMap(key, initialData).get();
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
         Number oldVal = client.addInContainer(key, p("counter").getValue(), -30).get();
         assertEquals(100, oldVal.longValue());
 
@@ -222,8 +223,8 @@ public class SmartClientContainerAtomicOperationsTest extends TestBaseCluster {
     void testExchangeInContainerVector() throws Exception {
         String key = "exch_vector_pos_" + UUID.randomUUID();
         List<Variant> initialData = List.of(vi(10), vi(20), vi(30));
-        client.createVector(key, initialData).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        KeyHintData hint = client.createVector(key, initialData).get();
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
         Number oldVal = client.exchangeInContainer(key, 2, 42).get();
         assertEquals(30, oldVal.longValue());
 
@@ -285,8 +286,8 @@ public class SmartClientContainerAtomicOperationsTest extends TestBaseCluster {
     void testAndInContainerVector() throws Exception {
         String key = "and_vector_pos_" + UUID.randomUUID();
         List<Variant> initialData = List.of(vi(255), vi(128), vi(64));
-        client.createVector(key, initialData).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        KeyHintData hint = client.createVector(key, initialData).get();
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
         Long oldVal = client.andInContainer(key, 0, 0b00001111L).get();
         assertEquals(255L, oldVal.longValue());
 
@@ -478,8 +479,8 @@ public class SmartClientContainerAtomicOperationsTest extends TestBaseCluster {
         String key = "err_xor_bytes_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("name"), v("value"));
-        client.createMap(key, initialData).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        KeyHintData hint = client.createMap(key, initialData).get();
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
 
         try {
             client.xorInContainer(key, p("name").getValue(), 42L).get();

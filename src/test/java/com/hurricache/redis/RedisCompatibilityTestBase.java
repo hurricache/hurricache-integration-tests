@@ -189,20 +189,20 @@ public abstract class RedisCompatibilityTestBase {
             if (method.getDeclaringClass() == Object.class) {
                 return method.invoke(real, args);
             }
-            try {
-                return method.invoke(real, args);
-            } catch (InvocationTargetException e) {
-                Throwable cause = e.getCause();
-                if (cause instanceof JedisMovedDataException moved) {
-                    Jedis target = jedisFor(moved.getTargetNode());
-                    try {
-                        return method.invoke(target, args);
-                    } catch (InvocationTargetException e2) {
-                        throw e2.getCause();
+
+            Jedis current = real;
+            for (int attempt = 0; attempt < 5; attempt++) {
+                try {
+                    return method.invoke(current, args);
+                } catch (InvocationTargetException e) {
+                    Throwable cause = e.getCause();
+                    if (!(cause instanceof JedisMovedDataException moved) || attempt == 4) {
+                        throw cause;
                     }
+                    current = jedisFor(moved.getTargetNode());
                 }
-                throw cause;
             }
+            throw new IllegalStateException("Unreachable MOVED retry state");
         };
         return (RedisTestJedis) Proxy.newProxyInstance(getClass().getClassLoader(),
                                                        new Class<?>[]{RedisTestJedis.class}, handler);

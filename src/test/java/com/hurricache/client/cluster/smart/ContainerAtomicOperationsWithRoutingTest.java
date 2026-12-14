@@ -54,14 +54,15 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("f1"), vi(10));
         KeyHintData hint = client.createMap(key, initialData).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         // Operation on MASTER
         Number oldVal = client.setMode(Mode.MASTER).addInContainer(key, p("f1").getValue(), 5).get();
         assertEquals(10, oldVal.longValue());
         assertEventually("Backup did not replicate the expected value (15)", () -> {
             Variant current = client.setMode(Mode.BACKUP)
-                    .getInContainer(key, p("f1").getValue())
+                    .getInContainer(key, hint, p("f1").getValue())
                     .get();
             return current != null && current.longValue() == 15;
         });
@@ -72,16 +73,15 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
     void testAddInContainerVectorOnMasterValidateOnBackup() throws Exception {
         String key = "add_route_vector_" + UUID.randomUUID();
         List<Variant> initialData = List.of(vi(100), vi(200), vi(300));
-        client.createVector(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createVector(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Number oldVal = client.addInContainer(key, 1, 50).get();
         assertEquals(200, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getAt(key, 1).get();
-        assertEquals(250, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP).getAt(key, hint, 1).get().longValue() == 250);
     }
 
     // =========================================================================
@@ -94,16 +94,16 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "sub_route_map_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("val"), vi(100));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Number oldVal = client.subInContainer(key, p("val").getValue(), 25).get();
         assertEquals(100, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("val").getValue()).get();
-        assertEquals(75, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("val").getValue()).get().longValue() == 75);
     }
 
     @Test
@@ -111,16 +111,15 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
     void testSubInContainerVectorOnMasterValidateOnBackup() throws Exception {
         String key = "sub_route_vector_" + UUID.randomUUID();
         List<Variant> initialData = List.of(vi(50), vi(100), vi(150));
-        client.createVector(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createVector(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Number oldVal = client.subInContainer(key, 1, 30).get();
         assertEquals(100, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getAt(key, 1).get();
-        assertEquals(70, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP).getAt(key, hint, 1).get().longValue() == 70);
     }
 
     // =========================================================================
@@ -133,16 +132,16 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "exch_route_map_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("val"), vi(50));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Number oldVal = client.exchangeInContainer(key, p("val").getValue(), 99).get();
         assertEquals(50, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("val").getValue()).get();
-        assertEquals(99, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("val").getValue()).get().longValue() == 99);
     }
 
     @Test
@@ -150,16 +149,15 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
     void testExchangeInContainerVectorOnMasterValidateOnBackup() throws Exception {
         String key = "exch_route_vector_" + UUID.randomUUID();
         List<Variant> initialData = List.of(vi(10), vi(20), vi(30));
-        client.createVector(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createVector(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Number oldVal = client.exchangeInContainer(key, 2, 42).get();
         assertEquals(30, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getAt(key, 2).get();
-        assertEquals(42, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP).getAt(key, hint, 2).get().longValue() == 42);
     }
 
     // =========================================================================
@@ -172,16 +170,16 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "and_route_map_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("val"), vi(255));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Long oldVal = client.andInContainer(key, p("val").getValue(), 0b00001111L).get();
         assertEquals(255L, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("val").getValue()).get();
-        assertEquals(15L, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("val").getValue()).get().longValue() == 15L);
     }
 
     @Test
@@ -190,16 +188,16 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "or_route_map_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("val"), vi(8));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Long oldVal = client.orInContainer(key, p("val").getValue(), 7L).get();
         assertEquals(8L, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("val").getValue()).get();
-        assertEquals(15L, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("val").getValue()).get().longValue() == 15L);
     }
 
     @Test
@@ -208,16 +206,16 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "xor_route_map_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("val"), vi(15));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Long oldVal = client.xorInContainer(key, p("val").getValue(), 7L).get();
         assertEquals(15L, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("val").getValue()).get();
-        assertEquals(8L, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("val").getValue()).get().longValue() == 8L);
     }
 
     @Test
@@ -225,16 +223,15 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
     void testAndInContainerVectorOnMasterValidateOnBackup() throws Exception {
         String key = "and_route_vector_" + UUID.randomUUID();
         List<Variant> initialData = List.of(vi(255), vi(128), vi(64));
-        client.createVector(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createVector(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         Long oldVal = client.andInContainer(key, 0, 0b00001111L).get();
         assertEquals(255L, oldVal.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getAt(key, 0).get();
-        assertEquals(15L, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP).getAt(key, hint, 0).get().longValue() == 15L);
     }
 
     // =========================================================================
@@ -247,8 +244,9 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "err_route_add_bytes_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("name"), v("test"));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         try {
@@ -258,11 +256,12 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
             StatusRuntimeException cause = (StatusRuntimeException) e.getCause();
             assertEquals(Status.Code.INVALID_ARGUMENT, cause.getStatus().getCode());
         }
-        Thread.sleep(500);
 
         // Verify name is still "test" on BACKUP
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("name").getValue()).get();
-        assertEquals("test", new String(current.bytesValue(), StandardCharsets.UTF_8));
+        assertEventually(() -> {
+            Variant current = client.setMode(Mode.BACKUP).getInContainer(key, hint, p("name").getValue()).get();
+            return current != null && "test".equals(new String(current.bytesValue(), StandardCharsets.UTF_8));
+        });
     }
 
     @Test
@@ -271,8 +270,9 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "err_route_and_bytes_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("data"), v("bytes"));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
         try {
@@ -282,11 +282,12 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
             StatusRuntimeException cause = (StatusRuntimeException) e.getCause();
             assertEquals(Status.Code.INVALID_ARGUMENT, cause.getStatus().getCode());
         }
-        Thread.sleep(500);
 
         // Verify data is still "bytes" on BACKUP
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("data").getValue()).get();
-        assertEquals("bytes", new String(current.bytesValue(), StandardCharsets.UTF_8));
+        assertEventually(() -> {
+            Variant current = client.setMode(Mode.BACKUP).getInContainer(key, hint, p("data").getValue()).get();
+            return current != null && "bytes".equals(new String(current.bytesValue(), StandardCharsets.UTF_8));
+        });
     }
 
     // =========================================================================
@@ -299,27 +300,26 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "lock_add_route_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("f1"), vi(10));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         // Lock on MASTER
         client.setMode(Mode.MASTER);
-        LockStatus lock = client.lock(key, null, LockType.WRITE_LOCK, 100, Duration.ofSeconds(30)).get();
+        LockStatus lock = client.lock(key, hint, LockType.WRITE_LOCK, 100, Duration.ofSeconds(30)).get();
         assertEquals(LockStatus.OK, lock);
-        Thread.sleep(500);
 
         // addInContainer on MASTER
         Number oldVal = client.addInContainer(key, p("f1").getValue(), 5, 100).get();
         assertEquals(10, oldVal.longValue());
-        Thread.sleep(500);
 
         // Validate on BACKUP
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, null, p("f1").getValue(), 100).get();
-        assertEquals(15, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("f1").getValue(), 100).get().longValue() == 15);
 
         // Unlock
         client.setMode(Mode.MASTER);
-        client.unlock(key, null, 100).get();
+        client.unlock(key, hint, 100).get();
     }
 
     // =========================================================================
@@ -332,25 +332,23 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "chained_route_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("val"), vi(100));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
 
         Number r1 = client.addInContainer(key, p("val").getValue(), 50).get();
         assertEquals(100, r1.longValue());
-        Thread.sleep(500);
 
         Number r2 = client.subInContainer(key, p("val").getValue(), 30).get();
         assertEquals(150, r2.longValue());
-        Thread.sleep(500);
 
         Number r3 = client.addInContainer(key, p("val").getValue(), 10).get();
         assertEquals(120, r3.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("val").getValue()).get();
-        assertEquals(130, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("val").getValue()).get().longValue() == 130);
     }
 
     @Test
@@ -359,24 +357,22 @@ public class ContainerAtomicOperationsWithRoutingTest extends TestBaseCluster {
         String key = "multi_add_route_" + UUID.randomUUID();
         Map<Payload, Variant> initialData = new LinkedHashMap<>();
         initialData.put(p("counter"), vi(0));
-        client.createMap(key, initialData).get();
-        Thread.sleep(500);
+        KeyHintData hint = client.createMap(key, initialData).get();
+        assertEventually(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                && client.setMode(Mode.MASTER).containsKey(key, hint).get());
 
         client.setMode(Mode.MASTER);
 
         Number r1 = client.addInContainer(key, p("counter").getValue(), 10).get();
         assertEquals(0, r1.longValue());
-        Thread.sleep(500);
 
         Number r2 = client.addInContainer(key, p("counter").getValue(), 20).get();
         assertEquals(10, r2.longValue());
-        Thread.sleep(500);
 
         Number r3 = client.addInContainer(key, p("counter").getValue(), 5).get();
         assertEquals(30, r3.longValue());
-        Thread.sleep(500);
 
-        Variant current = client.setMode(Mode.BACKUP).getInContainer(key, p("counter").getValue()).get();
-        assertEquals(35, current.longValue());
+        assertEventually(() -> client.setMode(Mode.BACKUP)
+                .getInContainer(key, hint, p("counter").getValue()).get().longValue() == 35);
     }
 }

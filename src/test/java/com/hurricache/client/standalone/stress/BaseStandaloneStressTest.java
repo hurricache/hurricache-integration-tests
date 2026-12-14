@@ -89,14 +89,17 @@ public abstract class BaseStandaloneStressTest extends TestBase {
     protected Keyspace createKeyspace(String prefix, int size, IntFunction<Variant> valueFactory) throws Exception {
         Keyspace ks = new Keyspace(size);
         AtomicLong createErrors = new AtomicLong(0);
+        Semaphore createLimiter = new Semaphore(CONCURRENCY);
         List<CompletableFuture<KeyHintData>> pending = new ArrayList<>(size);
 
         long start = System.nanoTime();
         for (int i = 0; i < size; i++) {
             ks.keys[i] = prefix + i;
             final int idx = i;
+            createLimiter.acquire();
             CompletableFuture<KeyHintData> f = client.create(ks.keys[i], valueFactory.apply(i));
             pending.add(f.whenComplete((hint, ex) -> {
+                createLimiter.release();
                 if (ex == null) {
                     ks.hints[idx] = hint;
                 } else {

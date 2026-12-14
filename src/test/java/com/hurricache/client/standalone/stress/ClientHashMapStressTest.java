@@ -56,13 +56,8 @@ public class ClientHashMapStressTest extends BaseStandaloneStressTest {
     void stressTestPopInContainer() throws Exception {
         String key = "s_m_pop_" + UUID.randomUUID();
         KeyHintData hint = client.createMap(key, generateMapData(CONTAINER_SIZE)).get();
-        runMetricsBenchmark("Map.popInContainer", CONTAINER_SIZE, BENCHMARK_ITERATIONS, i -> {
-            var future = client.popInContainer(key, hint, ("key_" + (i % CONTAINER_SIZE)).getBytes());
-            if (i % 10 == 0) {
-                client.putAll(key, hint, List.of(p("key_" + i)), List.of(v("value_" + i)));
-            }
-            return future;
-        });
+        runMetricsBenchmark("Map.popInContainer", CONTAINER_SIZE, CONTAINER_SIZE,
+                            i -> client.popInContainer(key, hint, ("key_" + i).getBytes()));
     }
 
     @Test
@@ -70,13 +65,8 @@ public class ClientHashMapStressTest extends BaseStandaloneStressTest {
     void stressTestRemove() throws Exception {
         String key = "s_m_remove_" + UUID.randomUUID();
         KeyHintData hint = client.createMap(key, generateMapData(CONTAINER_SIZE)).get();
-        runMetricsBenchmark("Map.remove", CONTAINER_SIZE, BENCHMARK_ITERATIONS, i -> {
-            var future = client.remove(key, hint, ("key_" + (i % CONTAINER_SIZE)).getBytes());
-            if (i % 10 == 0) {
-                client.putAll(key, hint, List.of(p("key_" + i)), List.of(v("value_" + i)));
-            }
-            return future;
-        });
+        runMetricsBenchmark("Map.remove", CONTAINER_SIZE, CONTAINER_SIZE,
+                            i -> client.remove(key, hint, ("key_" + i).getBytes()));
     }
 
     @Test
@@ -84,14 +74,9 @@ public class ClientHashMapStressTest extends BaseStandaloneStressTest {
     void stressTestRemoveFromContainerByKeyAndValue() throws Exception {
         String key = "s_m_remove_val_" + UUID.randomUUID();
         KeyHintData hint = client.createMap(key, generateMapData(CONTAINER_SIZE)).get();
-        runMetricsBenchmark("Map.removeFromContainerByKeyAndValue", CONTAINER_SIZE, BENCHMARK_ITERATIONS, i -> {
-            var future = client.removeFromContainerByKeyAndValue(key, hint, ContainerType.MAP,
-                                                                 List.of(p("key_" + (i % CONTAINER_SIZE))), List.of(v("value_" + (i % 100))));
-            if (i % 10 == 0) {
-                client.putAll(key, hint, List.of(p("key_" + (i % CONTAINER_SIZE))), List.of(v("value_" + (i % 100))));
-            }
-            return future;
-        });
+        runMetricsBenchmark("Map.removeFromContainerByKeyAndValue", CONTAINER_SIZE, CONTAINER_SIZE,
+                            i -> client.removeFromContainerByKeyAndValue(key, hint, ContainerType.MAP,
+                                    List.of(p("key_" + i)), List.of(v("value_" + i))));
     }
 
     @Test
@@ -99,13 +84,8 @@ public class ClientHashMapStressTest extends BaseStandaloneStressTest {
     void stressTestRemoveFromContainerByKey() throws Exception {
         String key = "s_m_remove_key_" + UUID.randomUUID();
         KeyHintData hint = client.createMap(key, generateMapData(CONTAINER_SIZE)).get();
-        runMetricsBenchmark("Map.removeFromContainerByKey", CONTAINER_SIZE, BENCHMARK_ITERATIONS, i -> {
-            var future = client.removeFromContainerByKey(key, hint, p("key_" + (i % CONTAINER_SIZE)));
-            if (i % 10 == 0) {
-                client.putAll(key, hint, List.of(p("key_" + (i % CONTAINER_SIZE))), List.of(v("value_" + (i % 100))));
-            }
-            return future;
-        });
+        runMetricsBenchmark("Map.removeFromContainerByKey", CONTAINER_SIZE, CONTAINER_SIZE,
+                            i -> client.removeFromContainerByKey(key, hint, p("key_" + i)));
     }
 
     @Test

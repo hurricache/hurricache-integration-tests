@@ -543,29 +543,29 @@ public class ClusterRedisKeyManagementCompatibilityTest extends RedisCompatibili
 
         // Create
         jedis.set(key, "value1");
-        Thread.sleep(500); // replication delay
-        assertTrue(client.containsKey(key).get());
+        com.hurricache.TestBaseCluster.assertEventually(() -> client.containsKey(key).get());
 
         // Set expiry
         jedis.expire(key, 300);
-        Thread.sleep(500); // replication delay
-        Long ttl1 = client.getTtl(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertTrue(ttl1 > 0);
+        com.hurricache.TestBaseCluster.assertEventually(
+                () -> client.getTtl(key.getBytes(), null, 0, getGrpcTimeout()).get() > 0);
 
         // Update value
         jedis.set(key, "value2");
-        Thread.sleep(500); // replication delay
-        Variant v = client.get(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertEqualsVariantString(v, "value2");
+        com.hurricache.TestBaseCluster.assertEventually(() -> {
+            Variant v = client.get(key.getBytes(), null, 0, getGrpcTimeout()).get();
+            return v != null && "value2".equals(
+                    new String(v.bytesValue(), java.nio.charset.StandardCharsets.UTF_8));
+        });
 
         // Remove expiry
         jedis.persist(key);
-        Long ttl2 = client.getTtl(key.getBytes(), null, 0, getGrpcTimeout()).get();
-        assertTrue(ttl2 <= 0);
+        com.hurricache.TestBaseCluster.assertEventually(
+                () -> client.getTtl(key.getBytes(), null, 0, getGrpcTimeout()).get() <= 0);
 
         // Delete
         client.remove(key).get();
-        assertFalse(client.containsKey(key).get());
+        com.hurricache.TestBaseCluster.assertEventually(() -> !client.containsKey(key).get());
     }
 
     @Test
@@ -654,12 +654,17 @@ public class ClusterRedisKeyManagementCompatibilityTest extends RedisCompatibili
         jedis.set(prefix + ":1", "v1");
         jedis.set(prefix + ":2", "v2");
         jedis.set(prefix + ":3", "v3");
-        awaitReplication();
 
-        Set<String> keys = jedis.keys(prefix + ":*");
-        assertTrue(keys.contains(prefix + ":1"));
-        assertTrue(keys.contains(prefix + ":2"));
-        assertTrue(keys.contains(prefix + ":3"));
+        Set<String> expectedKeys = Set.of(prefix + ":1", prefix + ":2", prefix + ":3");
+        com.hurricache.TestBaseCluster.assertEventually(() -> {
+            Set<String> actualKeys = new java.util.HashSet<>();
+            for (int port = getRedisPort(); port < getRedisPort() + 3; port++) {
+                try (var node = new redis.clients.jedis.Jedis("localhost", port)) {
+                    actualKeys.addAll(node.keys(prefix + ":*"));
+                }
+            }
+            return actualKeys.containsAll(expectedKeys);
+        });
     }
 
     @Test
@@ -667,11 +672,23 @@ public class ClusterRedisKeyManagementCompatibilityTest extends RedisCompatibili
     void testScanInCluster() throws Exception {
         String key = uniqueKeyWithTag("cluster_scan");
         jedis.set(key, "scan_value");
-        awaitReplication();
 
-        var scanResult = jedis.scan("0", new redis.clients.jedis.params.ScanParams().match(key));
-        assertFalse(scanResult.getResult().isEmpty());
-        assertTrue(scanResult.getResult().contains(key));
+        com.hurricache.TestBaseCluster.assertEventually(() -> {
+            for (int port = getRedisPort(); port < getRedisPort() + 3; port++) {
+                try (var node = new redis.clients.jedis.Jedis("localhost", port)) {
+                    String cursor = "0";
+                    do {
+                        var scanResult = node.scan(cursor,
+                                new redis.clients.jedis.params.ScanParams().match(key).count(100));
+                        if (scanResult.getResult().contains(key)) {
+                            return true;
+                        }
+                        cursor = scanResult.getCursor();
+                    } while (!"0".equals(cursor));
+                }
+            }
+            return false;
+        });
     }
 
     @Test

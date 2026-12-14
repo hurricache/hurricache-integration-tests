@@ -62,8 +62,8 @@ public class SmartClientOrderedMapWeightRoutingTest extends TestBaseCluster {
         String key = "omap_weight_abs_routing_" + UUID.randomUUID();
         Map<OrderedPayload, Variant> data = new HashMap<>();
         data.put(OrderedPayload.of("k2".getBytes(), 20L), Variant.ofBytes("v2".getBytes()));
-        client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        KeyHintData hint = client.createOrderedMap(key, data).get();
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
         Boolean ok = client.update(key, OrderedPayload.of(20L, "k2".getBytes()), 55).get();
         assertTrue(ok);
 
@@ -83,8 +83,8 @@ public class SmartClientOrderedMapWeightRoutingTest extends TestBaseCluster {
         String key = "omap_weight_oor_" + UUID.randomUUID();
         Map<OrderedPayload, Variant> data = new HashMap<>();
         data.put(OrderedPayload.of("k1".getBytes(), 5L), Variant.ofBytes("v1".getBytes()));
-        client.createOrderedMap(key, data).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get() && client.setMode(Mode.MASTER).containsKey(key).get());
+        KeyHintData hint = client.createOrderedMap(key, data).get();
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key,hint).get() && client.setMode(Mode.MASTER).containsKey(key,hint).get());
         assertThrows(ExecutionException.class,
                      () -> client.incrementOrder(key, OrderedPayload.of(5L, "k1".getBytes()), -6).get());
         assertNotNull(valueAt(key, "k1", 5L, Mode.MASTER));
