@@ -18,7 +18,7 @@
                  -Dhurricache.client.artifactId=hurricache-client -Dhurricache.client.version=1.0-SNAPSHOT -->
         <hurricache.client.groupId>com.github.hurricache</hurricache.client.groupId>
         <hurricache.client.artifactId>hurricache-java-client</hurricache.client.artifactId>
-        <hurricache.client.version>hurricache-java-client-26.51.1</hurricache.client.version>
+        <hurricache.client.version>hurricache-java-client-26.51.2</hurricache.client.version>
     </properties>
 
     <repositories>

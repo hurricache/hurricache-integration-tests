@@ -167,13 +167,14 @@ public class MoveOperationsTest extends TestBase {
     }
 
     @Test
-    void sameContainerMoveRepositionsElement() throws Exception {
+    void selfMoveIsRejectedWithoutChangingContainer() throws Exception {
         String list = key("move_same_list");
         client.createList(list, List.of(v("a"), v("b"), v("c"))).get();
 
-        assertTrue(move(MoveEndpoint.at(list, 0), MoveEndpoint.at(list, 2)).get().isSuccess());
+        MoveResult result = move(MoveEndpoint.at(list, 0), MoveEndpoint.at(list, 2)).get();
 
-        assertEquals(List.of("b", "c", "a"), client.getList(list).get().stream().map(this::str).toList());
+        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, result.getStatus());
+        assertEquals(List.of("a", "b", "c"), client.getList(list).get().stream().map(this::str).toList());
     }
 
     @Test
