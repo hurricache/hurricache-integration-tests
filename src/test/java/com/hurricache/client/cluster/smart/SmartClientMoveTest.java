@@ -62,7 +62,7 @@ public class SmartClientMoveTest extends TestBaseCluster {
                     MoveResult result = client.setMode(Mode.MASTER)
                             .move(MoveEndpoint.at(bytes(queue), queueHint, 0),
                                     MoveEndpoint.scalar(bytes(current), currentPlacement), true).join();
-                    if (result.getStatus() == com.hurricache.grpc.MoveResult.MOVE_SRC_NOT_FOUND) return;
+                    if (result.getStatus() == com.hurricache.grpc.ExchangeResult.MOVE_SRC_NOT_FOUND) return;
                     if (!result.isSuccess()) throw new IllegalStateException(result.getMessage());
                     claimed.add(str(result.getValue()));
                     client.setMode(Mode.MASTER).remove(current, result.getHint()).join();

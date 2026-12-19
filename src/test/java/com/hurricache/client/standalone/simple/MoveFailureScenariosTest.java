@@ -5,7 +5,7 @@ import com.hurricache.client.KeyValueUtils;
 import com.hurricache.client.intf.MoveEndpoint;
 import com.hurricache.client.intf.MoveResult;
 import com.hurricache.grpc.HurriCacheGrpcServiceGrpc;
-import com.hurricache.grpc.MoveRequest;
+import com.hurricache.grpc.ExchangeRequest;
 import com.hurricache.grpc.MoveResponse;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
@@ -40,20 +40,20 @@ public class MoveFailureScenariosTest extends TestBase {
         String scalar = key("move_self_scalar");
         client.create(scalar, v("value")).get();
         MoveResult scalarResult = move(MoveEndpoint.scalar(scalar), MoveEndpoint.scalar(scalar)).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, scalarResult.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, scalarResult.getStatus());
         assertEquals("value", str(client.get(scalar).get()));
 
         String map = key("move_self_map");
         client.createMap(map, java.util.Map.of(p("old"), v("value"))).get();
         MoveResult mapResult = move(MoveEndpoint.keyed(map, "old"), MoveEndpoint.keyed(map, "new")).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, mapResult.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, mapResult.getStatus());
         assertEquals("value", str(client.getInContainer(map, bytes("old")).get()));
 
         String ordered = key("move_self_ordered");
         client.createOrderedSet(ordered, List.of(ov(bytes("value"), 7L))).get();
         MoveResult orderedResult = move(MoveEndpoint.ordered(ordered, op(bytes("value"), 7L)),
                 MoveEndpoint.ordered(ordered, op(new byte[0], 9L))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, orderedResult.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, orderedResult.getStatus());
         assertEquals(7L, client.getOrderedSet(ordered).get().getFirst().getOrder());
     }
 
@@ -63,14 +63,14 @@ public class MoveFailureScenariosTest extends TestBase {
         client.create(scalar, v("value")).get();
         MoveResult scalarWithSelector = move(MoveEndpoint.at(scalar, 0),
                 MoveEndpoint.scalar(key("move_invalid_scalar_destination"))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, scalarWithSelector.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, scalarWithSelector.getStatus());
         assertTrue(client.containsKey(scalar).get());
 
         String queue = key("move_invalid_queue");
         client.createQueue(queue, List.of(v("value"))).get();
         MoveResult containerWithoutSelector = move(MoveEndpoint.scalar(queue),
                 MoveEndpoint.scalar(key("move_invalid_queue_destination"))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, containerWithoutSelector.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, containerWithoutSelector.getStatus());
         assertEquals(1, client.getSize(queue).get());
 
         String scalarDestination = key("move_invalid_scalar_target");
@@ -79,19 +79,19 @@ public class MoveFailureScenariosTest extends TestBase {
         client.create(source, v("value")).get();
         MoveResult scalarDestinationWithSelector = move(MoveEndpoint.scalar(source),
                 MoveEndpoint.at(scalarDestination, 0)).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, scalarDestinationWithSelector.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, scalarDestinationWithSelector.getStatus());
         assertTrue(client.containsKey(source).get());
 
         String list = key("move_invalid_list_target");
         client.createList(list, List.of()).get();
         MoveResult wrongListSelector = move(MoveEndpoint.scalar(source), MoveEndpoint.keyed(list, "field")).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, wrongListSelector.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, wrongListSelector.getStatus());
         assertTrue(client.containsKey(source).get());
 
         String set = key("move_invalid_set_target");
         client.createSet(set, List.of()).get();
         MoveResult wrongSetSelector = move(MoveEndpoint.scalar(source), MoveEndpoint.at(set, 0)).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, wrongSetSelector.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, wrongSetSelector.getStatus());
         assertTrue(client.containsKey(source).get());
     }
 
@@ -99,19 +99,19 @@ public class MoveFailureScenariosTest extends TestBase {
     void missingSourceElementsReturnSrcNotFound() throws Exception {
         String list = key("move_missing_list_element");
         client.createList(list, List.of(v("only"))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_SRC_NOT_FOUND,
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_SRC_NOT_FOUND,
                 move(MoveEndpoint.at(list, 9), MoveEndpoint.scalar(key("move_missing_list_output"))).get().getStatus());
         assertEquals(1, client.getSize(list).get());
 
         String map = key("move_missing_map_element");
         client.createMap(map, java.util.Map.of(p("present"), v("value"))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_SRC_NOT_FOUND,
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_SRC_NOT_FOUND,
                 move(MoveEndpoint.keyed(map, "absent"), MoveEndpoint.scalar(key("move_missing_map_output"))).get().getStatus());
         assertEquals(1, client.getSize(map).get());
 
         String ordered = key("move_missing_ordered_element");
         client.createOrderedSet(ordered, List.of(ov(bytes("value"), 7L))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_SRC_NOT_FOUND,
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_SRC_NOT_FOUND,
                 move(MoveEndpoint.ordered(ordered, op(new byte[0], 8L)),
                         MoveEndpoint.scalar(key("move_missing_ordered_output"))).get().getStatus());
         assertEquals(1, client.getSize(ordered).get());
@@ -138,7 +138,7 @@ public class MoveFailureScenariosTest extends TestBase {
 
         MoveResult result = move(MoveEndpoint.scalar(source), target).get();
 
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_DST_ALREADY_EXIST, result.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_DST_ALREADY_EXIST, result.getStatus());
         assertTrue(client.containsKey(source).get());
         assertEquals("old", str(client.getInContainer(destination, bytes("field")).get()));
     }
@@ -152,7 +152,7 @@ public class MoveFailureScenariosTest extends TestBase {
         MoveResult result = move(MoveEndpoint.scalar(source),
                 MoveEndpoint.ordered(destination, op(new byte[0], 5L))).get();
 
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_DST_ALREADY_EXIST, result.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_DST_ALREADY_EXIST, result.getStatus());
         assertTrue(client.containsKey(source).get());
         assertEquals(1, client.getSize(destination).get());
     }
@@ -162,7 +162,7 @@ public class MoveFailureScenariosTest extends TestBase {
         String expiredSource = key("move_expired_source");
         client.create(expiredSource, null, v("value"), Duration.ofMillis(1), 0, TIMEOUT).get();
         Thread.sleep(20);
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_SRC_NOT_FOUND,
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_SRC_NOT_FOUND,
                 move(MoveEndpoint.scalar(expiredSource), MoveEndpoint.scalar(key("move_expired_source_output"))).get().getStatus());
 
         String source = key("move_expired_target_source");
@@ -170,7 +170,7 @@ public class MoveFailureScenariosTest extends TestBase {
         client.create(source, v("value")).get();
         client.createList(bytes(expiredContainer), List.of(), Duration.ofMillis(1)).get();
         Thread.sleep(20);
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_DST_NOT_FOUND,
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_DST_NOT_FOUND,
                 move(MoveEndpoint.scalar(source), MoveEndpoint.at(expiredContainer, 0)).get().getStatus());
         assertTrue(client.containsKey(source).get());
 
@@ -188,7 +188,7 @@ public class MoveFailureScenariosTest extends TestBase {
         try {
             var stub = HurriCacheGrpcServiceGrpc.newFutureStub(channel);
             ExecutionException missingSource = assertThrows(ExecutionException.class,
-                    () -> stub.moveData(MoveRequest.newBuilder().build()).get());
+                    () -> stub.moveData(ExchangeRequest.newBuilder().build()).get());
             assertEquals(Status.Code.DATA_LOSS,
                     assertInstanceOf(StatusRuntimeException.class, missingSource.getCause()).getStatus().getCode());
 
@@ -196,18 +196,18 @@ public class MoveFailureScenariosTest extends TestBase {
             client.create(source, v("value")).get();
             var sourceKey = KeyValueUtils.buildKey(bytes(source), null, 0, 1024);
             ExecutionException missingDestination = assertThrows(ExecutionException.class,
-                    () -> stub.moveData(MoveRequest.newBuilder().setSrcKey(sourceKey).build()).get());
+                    () -> stub.moveData(ExchangeRequest.newBuilder().setSrcKey(sourceKey).build()).get());
             assertEquals(Status.Code.DATA_LOSS,
                     assertInstanceOf(StatusRuntimeException.class, missingDestination.getCause()).getStatus().getCode());
 
             String tenantSource = key("move_tenant_source");
             String tenantDestination = key("move_tenant_destination");
             client.create(tenantSource, null, v("value"), null, 1, TIMEOUT).get();
-            MoveResponse response = stub.moveData(MoveRequest.newBuilder()
+            MoveResponse response = stub.moveData(ExchangeRequest.newBuilder()
                     .setSrcKey(KeyValueUtils.buildKey(bytes(tenantSource), null, 1, 1024))
                     .setDstKey(KeyValueUtils.buildKey(bytes(tenantDestination), null, 2, 1024))
                     .setAllowCrossPartition(true).build()).get();
-            assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, response.getResult());
+            assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, response.getResult());
             assertTrue(client.containsKey(tenantSource, 1).get());
         } finally {
             channel.shutdownNow();

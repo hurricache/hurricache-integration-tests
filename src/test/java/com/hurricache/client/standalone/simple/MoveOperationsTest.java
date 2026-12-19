@@ -144,11 +144,11 @@ public class MoveOperationsTest extends TestBase {
         String duplicate = key("move_set_duplicate");
         client.create(duplicate, v("job")).get();
         MoveResult conflict = move(MoveEndpoint.scalar(duplicate), MoveEndpoint.setDestination(set)).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_DST_ALREADY_EXIST, conflict.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_DST_ALREADY_EXIST, conflict.getStatus());
         assertTrue(client.containsKey(duplicate).get());
 
         MoveResult forbidden = move(MoveEndpoint.keyed(set, "job"), MoveEndpoint.scalar(key("move_set_out"))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, forbidden.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, forbidden.getStatus());
         assertEquals(1, client.getSize(set).get());
     }
 
@@ -161,7 +161,7 @@ public class MoveOperationsTest extends TestBase {
 
         MoveResult result = move(MoveEndpoint.scalar(source), MoveEndpoint.scalar(destination)).get();
 
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_DST_ALREADY_EXIST, result.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_DST_ALREADY_EXIST, result.getStatus());
         assertEquals("source", str(client.get(source).get()));
         assertEquals("destination", str(client.get(destination).get()));
     }
@@ -173,7 +173,7 @@ public class MoveOperationsTest extends TestBase {
 
         MoveResult result = move(MoveEndpoint.at(list, 0), MoveEndpoint.at(list, 2)).get();
 
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_NOT_APPLICABLE, result.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_NOT_APPLICABLE, result.getStatus());
         assertEquals(List.of("a", "b", "c"), client.getList(list).get().stream().map(this::str).toList());
     }
 
@@ -181,13 +181,13 @@ public class MoveOperationsTest extends TestBase {
     void missingKeysHaveDistinctStatuses() throws Exception {
         MoveResult missingSource = move(MoveEndpoint.scalar(key("move_missing_source")),
                                                MoveEndpoint.scalar(key("move_missing_destination"))).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_SRC_NOT_FOUND, missingSource.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_SRC_NOT_FOUND, missingSource.getStatus());
 
         String source = key("move_existing_source");
         client.create(source, v("job")).get();
         MoveResult missingDestination = move(MoveEndpoint.scalar(source),
                                                     MoveEndpoint.at(key("move_missing_list"), 0)).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_DST_NOT_FOUND, missingDestination.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_DST_NOT_FOUND, missingDestination.getStatus());
         assertTrue(client.containsKey(source).get());
     }
 
@@ -220,7 +220,7 @@ public class MoveOperationsTest extends TestBase {
             workers.add(CompletableFuture.runAsync(() -> {
                 while (true) {
                     MoveResult result = move(MoveEndpoint.at(queue, 0), MoveEndpoint.scalar(current), true).join();
-                    if (result.getStatus() == com.hurricache.grpc.MoveResult.MOVE_SRC_NOT_FOUND) return;
+                    if (result.getStatus() == com.hurricache.grpc.ExchangeResult.MOVE_SRC_NOT_FOUND) return;
                     if (!result.isSuccess()) throw new IllegalStateException(result.getMessage());
                     claimed.add(str(result.getValue()));
                     client.remove(current).join();
@@ -248,7 +248,7 @@ public class MoveOperationsTest extends TestBase {
 
         MoveResult rejected = client.move(MoveEndpoint.scalar(source), destinationEndpoint,
                                           false, false, 0, TIMEOUT).get();
-        assertEquals(com.hurricache.grpc.MoveResult.MOVE_DIFFERENT_PARTITIONS, rejected.getStatus());
+        assertEquals(com.hurricache.grpc.ExchangeResult.MOVE_DIFFERENT_PARTITIONS, rejected.getStatus());
         assertTrue(client.containsKey(source).get());
 
         MoveResult accepted = client.move(MoveEndpoint.scalar(source), destinationEndpoint,

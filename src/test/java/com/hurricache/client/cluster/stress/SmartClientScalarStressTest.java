@@ -112,8 +112,9 @@ public class SmartClientScalarStressTest extends BaseClusterStressTest {
         KeyHintData hb = client.create(kb, v("mixed_bytes_data")).get();
         KeyHintData hi = client.create(ki, vi(123)).get();
         KeyHintData hd = client.create(kd, vd(2.71828)).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(kb).get()
-                && client.setMode(Mode.MASTER).containsKey(kb).get());
+        awaitKeyOnMasterAndBackup(kb, hb);
+        awaitKeyOnMasterAndBackup(ki, hi);
+        awaitKeyOnMasterAndBackup(kd, hd);
 
         runWarmup(WARMUP_ITERATIONS, i -> {
             if (i % 3 == 0) client.get(kb, hb).get();
@@ -136,11 +137,12 @@ public class SmartClientScalarStressTest extends BaseClusterStressTest {
         String ki = "stress_get_mix_i_nh_" + UUID.randomUUID();
         String kd = "stress_get_mix_d_nh_" + UUID.randomUUID();
 
-        client.create(kb, v("mixed_bytes_data")).get();
-        client.create(ki, vi(123)).get();
-        client.create(kd, vd(2.71828)).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(kb).get()
-                && client.setMode(Mode.MASTER).containsKey(kb).get());
+        KeyHintData hb = client.create(kb, v("mixed_bytes_data")).get();
+        KeyHintData hi = client.create(ki, vi(123)).get();
+        KeyHintData hd = client.create(kd, vd(2.71828)).get();
+        awaitKeyOnMasterAndBackup(kb, hb);
+        awaitKeyOnMasterAndBackup(ki, hi);
+        awaitKeyOnMasterAndBackup(kd, hd);
 
         runWarmup(WARMUP_ITERATIONS, i -> {
             if (i % 3 == 0) client.get(kb).get();
@@ -255,9 +257,8 @@ public class SmartClientScalarStressTest extends BaseClusterStressTest {
     @DisplayName("Stress test: get (bytes, multi-threaded)")
     void stressTestGetBytesMultiThreaded() throws Exception {
         String key = "stress_get_bytes_mt_" + UUID.randomUUID();
-        client.create(key, v("hello_world_bytes_data_mt")).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key).get()
-                && client.setMode(Mode.MASTER).containsKey(key).get());
+        KeyHintData hint = client.create(key, v("hello_world_bytes_data_mt")).get();
+        awaitKeyOnMasterAndBackup(key, hint);
 
         runMetricsBenchmarkMT("Get(bytes)", BENCHMARK_ITERATIONS, THREAD_COUNT, (threadId, i) -> client.get(key));
     }
@@ -291,11 +292,12 @@ public class SmartClientScalarStressTest extends BaseClusterStressTest {
         String ki = "stress_get_mix_mt_i_" + UUID.randomUUID();
         String kd = "stress_get_mix_mt_d_" + UUID.randomUUID();
 
-        client.create(kb, v("mixed_bytes")).get();
-        client.create(ki, vi(123)).get();
-        client.create(kd, vd(2.71)).get();
-        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(kb).get()
-                && client.setMode(Mode.MASTER).containsKey(kb).get());
+        KeyHintData hb = client.create(kb, v("mixed_bytes")).get();
+        KeyHintData hi = client.create(ki, vi(123)).get();
+        KeyHintData hd = client.create(kd, vd(2.71)).get();
+        awaitKeyOnMasterAndBackup(kb, hb);
+        awaitKeyOnMasterAndBackup(ki, hi);
+        awaitKeyOnMasterAndBackup(kd, hd);
 
         runMetricsBenchmarkMT("Get(heterogeneous)", BENCHMARK_ITERATIONS, THREAD_COUNT, (threadId, i) -> {
             if (i % 3 == 0) return client.get(kb);

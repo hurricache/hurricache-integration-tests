@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -137,19 +138,55 @@ public abstract class BaseClusterStressTest extends TestBaseCluster {
         if (missing > 0) {
             throw new IllegalStateException("Keyspace incomplete: " + missing + " keys not created");
         }
-        // Массовое создание: ждём доставки репликации на backup по выборочным ключам
-        String first = ks.keys[0];
-        String middle = ks.keys[size / 2];
-        String last = ks.keys[size - 1];
-        waitForCondition(() ->
-                client.setMode(Mode.BACKUP).containsKey(first, ks.hints[0]).get()
-                        && client.setMode(Mode.MASTER).containsKey(first, ks.hints[0]).get()
-                        && client.setMode(Mode.BACKUP).containsKey(middle, ks.hints[size / 2]).get()
-                        && client.setMode(Mode.MASTER).containsKey(middle, ks.hints[size / 2]).get()
-                        && client.setMode(Mode.BACKUP).containsKey(last, ks.hints[size - 1]).get()
-                        && client.setMode(Mode.MASTER).containsKey(last, ks.hints[size - 1]).get(),
-                java.time.Duration.ofSeconds(30), java.time.Duration.ofMillis(50));
+        awaitKeyspaceOnMasterAndBackup(ks);
         return ks;
+    }
+
+    protected void awaitKeyOnMasterAndBackup(String key, KeyHintData hint) {
+        waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                        && client.setMode(Mode.MASTER).containsKey(key, hint).get(),
+                java.time.Duration.ofSeconds(30), java.time.Duration.ofMillis(50));
+    }
+
+    private void awaitKeyspaceOnMasterAndBackup(Keyspace ks) throws InterruptedException {
+        List<Integer> remaining = new ArrayList<>(ks.keys.length);
+        for (int i = 0; i < ks.keys.length; i++) remaining.add(i);
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos();
+
+        while (!remaining.isEmpty()) {
+            List<CompletableFuture<Integer>> checks = new ArrayList<>(remaining.size());
+            for (int idx : remaining) {
+                checks.add(CompletableFuture.supplyAsync(() -> {
+                    try {
+                        boolean backup = client.setMode(Mode.BACKUP)
+                                .containsKey(ks.keys[idx], ks.hints[idx]).get();
+                        boolean master = backup && client.setMode(Mode.MASTER)
+                                .containsKey(ks.keys[idx], ks.hints[idx]).get();
+                        return backup && master ? -1 : idx;
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new CompletionException(e);
+                    } catch (ExecutionException e) {
+                        throw new CompletionException(e);
+                    } finally {
+                        client.clearMode();
+                    }
+                }, threadPool));
+            }
+            CompletableFuture.allOf(checks.toArray(new CompletableFuture[0])).join();
+            remaining = new ArrayList<>();
+            for (CompletableFuture<Integer> check : checks) {
+                int missing = check.join();
+                if (missing >= 0) remaining.add(missing);
+            }
+            if (remaining.isEmpty()) return;
+            if (System.nanoTime() >= deadline) {
+                int idx = remaining.getFirst();
+                throw new IllegalStateException("Keyspace replication timeout: missing=" + remaining.size()
+                        + ", firstKey=" + ks.keys[idx] + ", hint=" + ks.hints[idx]);
+            }
+            Thread.sleep(50);
+        }
     }
 
     protected Keyspace createBytesKeyspace(String prefix) throws Exception {
@@ -187,18 +224,7 @@ public abstract class BaseClusterStressTest extends TestBaseCluster {
         if (createErrors.get() > 0) {
             throw new IllegalStateException("Keyspace incomplete: " + createErrors.get() + " keys not created");
         }
-        // Ждём репликацию на backup по выборочным ключам
-        String first = ks.keys[0];
-        String middle = ks.keys[size / 2];
-        String last = ks.keys[size - 1];
-        waitForCondition(() ->
-                client.setMode(Mode.BACKUP).containsKey(first, ks.hints[0]).get()
-                        && client.setMode(Mode.MASTER).containsKey(first, ks.hints[0]).get()
-                        && client.setMode(Mode.BACKUP).containsKey(middle, ks.hints[size / 2]).get()
-                        && client.setMode(Mode.MASTER).containsKey(middle, ks.hints[size / 2]).get()
-                        && client.setMode(Mode.BACKUP).containsKey(last, ks.hints[size - 1]).get()
-                        && client.setMode(Mode.MASTER).containsKey(last, ks.hints[size - 1]).get(),
-                java.time.Duration.ofSeconds(30), java.time.Duration.ofMillis(50));
+        awaitKeyspaceOnMasterAndBackup(ks);
         return ks;
     }
 

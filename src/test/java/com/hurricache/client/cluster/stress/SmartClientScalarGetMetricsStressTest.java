@@ -13,8 +13,8 @@ import java.util.UUID;
  *
  * Mirrors the functional coverage of {@link SmartClientScalarStressTest}
  * (create/get/replace/remove, single- and multi-threaded), but every dependent
- * operation reads only from a fully confirmed keyspace (each create is awaited),
- * so there are no spurious NOT_FOUND errors.
+ * operation reads only from a fully confirmed keyspace (each create is awaited, then every key
+ * is confirmed on MASTER and BACKUP), so there are no spurious NOT_FOUND errors.
  *
  * GET scenarios exist in two variants: with KeyHint and without.
  */
@@ -73,7 +73,6 @@ public class SmartClientScalarGetMetricsStressTest extends BaseClusterStressTest
     @DisplayName("Metrics: get random (bytes, no KeyHint)")
     void metricsGetBytesNoKeyHint() throws Exception {
         Keyspace ks = createBytesKeyspace("m_get_b_nohint_" + UUID.randomUUID() + "_");
-        Thread.sleep(1000);
         runMetricsBenchmark("Get(bytes, no KeyHint)", BENCHMARK_ITERATIONS, i ->
                 client.get(ks.keys[ks.randomIndex()]));
     }
@@ -225,7 +224,6 @@ public class SmartClientScalarGetMetricsStressTest extends BaseClusterStressTest
     @DisplayName("Metrics: get random (bytes, KeyHint, multi-threaded)")
     void metricsGetBytesWithKeyHintMT() throws Exception {
         Keyspace ks = createBytesKeyspace("m_get_b_hint_mt_" + UUID.randomUUID() + "_");
-        Thread.sleep(1000);
         runMetricsBenchmarkMT("Get(bytes, KeyHint)", BENCHMARK_ITERATIONS, THREAD_COUNT, (threadId, i) -> {
             int idx = ks.randomIndex();
             return client.get(ks.keys[idx], ks.hints[idx]);
