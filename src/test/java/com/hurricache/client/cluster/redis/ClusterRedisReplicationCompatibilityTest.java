@@ -114,16 +114,17 @@ public class ClusterRedisReplicationCompatibilityTest extends RedisCompatibility
 
         jedis.zadd(key, 10.0, "counter");
         jedis.zincrby(key, 5.0, "counter");
+        jedis.zincrby(key, -3.0, "counter");
         awaitReplication();
 
         smart().setMode(Mode.MASTER);
         var masterSet = client.getOrderedSet(key).get();
         assertEquals(1, masterSet.size());
-        assertEquals(15L, masterSet.get(0).getOrder());
+        assertEquals(12L, masterSet.get(0).getOrder());
 
         var backupSet = smart().setMode(Mode.BACKUP).getOrderedSet(key).get();
         assertEquals(1, backupSet.size());
-        assertEquals(15L, backupSet.get(0).getOrder());
+        assertEquals(12L, backupSet.get(0).getOrder());
     }
 
     @Test
@@ -340,6 +341,21 @@ public class ClusterRedisReplicationCompatibilityTest extends RedisCompatibility
         assertEqualsVariantString(client.get(key1).get(), "mv1");
         assertEqualsVariantString(smart().setMode(Mode.BACKUP).get(key1).get(), "mv1");
         assertEqualsVariantString(smart().setMode(Mode.BACKUP).get(key2).get(), "mv2");
+    }
+
+    @Test
+    @DisplayName("Replication: repeated APPEND via Redis → BACKUP via gRPC")
+    void testAppendReplication() throws Exception {
+        String key = uniqueKeyWithTag("repl_append");
+
+        jedis.set(key, "hello");
+        jedis.append(key, "_world");
+        jedis.append(key, "!");
+        awaitReplication();
+
+        smart().setMode(Mode.MASTER);
+        assertEqualsVariantString(client.get(key).get(), "hello_world!");
+        assertEqualsVariantString(smart().setMode(Mode.BACKUP).get(key).get(), "hello_world!");
     }
 
     @Test
