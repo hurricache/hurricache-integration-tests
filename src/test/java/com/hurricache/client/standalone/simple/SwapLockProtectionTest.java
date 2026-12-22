@@ -124,4 +124,32 @@ public class SwapLockProtectionTest extends TestBase {
             assertEquals(LockStatus.OK, client.unlock(destination, destinationHint, OWNER).get());
         }
     }
+
+    @Test
+    void writeAndGlobalLocksOnBothSidesAllowSameOwner() throws Exception {
+        for (LockType lockType : List.of(LockType.WRITE_LOCK, LockType.GLOBAL)) {
+            String source = key("swap_lock_both_source_" + lockType);
+            String destination = key("swap_lock_both_destination_" + lockType);
+            KeyHintData sourceHint = client.createList(source, List.of(v("left"))).get();
+            KeyHintData destinationHint = client.createList(destination, samePartition(sourceHint),
+                    List.of(v("right"))).get();
+            assertEquals(LockStatus.OK,
+                    client.lock(source, sourceHint, lockType, OWNER, Duration.ofSeconds(30)).get());
+            assertEquals(LockStatus.OK,
+                    client.lock(destination, destinationHint, lockType, OWNER, Duration.ofSeconds(30)).get());
+
+            assertDenied(swap(MoveEndpoint.at(bytes(source), sourceHint, 0),
+                    MoveEndpoint.at(bytes(destination), destinationHint, 0), INTRUDER));
+            assertEquals("left", str(client.getList(source, sourceHint, OWNER).get().getFirst()));
+            assertEquals("right", str(client.getList(destination, destinationHint, OWNER).get().getFirst()));
+
+            MoveResult result = swap(MoveEndpoint.at(bytes(source), sourceHint, 0),
+                    MoveEndpoint.at(bytes(destination), destinationHint, 0), OWNER).get();
+            assertTrue(result.isSuccess(), lockType + ": " + result.getMessage());
+            assertEquals("right", str(client.getList(source, sourceHint, OWNER).get().getFirst()));
+            assertEquals("left", str(client.getList(destination, destinationHint, OWNER).get().getFirst()));
+            assertEquals(LockStatus.OK, client.unlock(source, sourceHint, OWNER).get());
+            assertEquals(LockStatus.OK, client.unlock(destination, destinationHint, OWNER).get());
+        }
+    }
 }

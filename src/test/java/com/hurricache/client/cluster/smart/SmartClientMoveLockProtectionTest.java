@@ -132,4 +132,40 @@ public class SmartClientMoveLockProtectionTest extends ClusterMoveTestSupport {
                     REPLICATION_TIMEOUT, Duration.ofMillis(20));
         }
     }
+
+    @Test
+    void writeAndGlobalLocksOnBothSidesAllowSameOwner() throws Exception {
+        for (LockType lockType : List.of(LockType.WRITE_LOCK, LockType.GLOBAL)) {
+            String source = key("move_cluster_both_source_" + lockType);
+            String destination = key("move_cluster_both_destination_" + lockType);
+            KeyHintData sourceHint = client.setMode(Mode.MASTER)
+                    .createList(source, List.of(v("value"))).get();
+            KeyHintData destinationHint = client.setMode(Mode.MASTER)
+                    .createList(destination, samePartition(sourceHint), List.of()).get();
+            awaitReplicated(source, sourceHint);
+            awaitReplicated(destination, destinationHint);
+            assertEquals(LockStatus.OK, client.setMode(Mode.MASTER)
+                    .lock(source, sourceHint, lockType, OWNER, Duration.ofSeconds(30)).get());
+            assertEquals(LockStatus.OK, client.setMode(Mode.MASTER)
+                    .lock(destination, destinationHint, lockType, OWNER, Duration.ofSeconds(30)).get());
+
+            assertDenied(move(MoveEndpoint.at(bytes(source), sourceHint, 0),
+                    MoveEndpoint.at(bytes(destination), destinationHint, 0), false, INTRUDER));
+            assertEquals(1, client.setMode(Mode.MASTER).getSize(source, sourceHint, OWNER).get());
+            assertEquals(0, client.setMode(Mode.MASTER).getSize(destination, destinationHint, OWNER).get());
+
+            MoveResult moved = move(MoveEndpoint.at(bytes(source), sourceHint, 0),
+                    MoveEndpoint.at(bytes(destination), destinationHint, 0), false, OWNER).get();
+            assertTrue(moved.isSuccess(), lockType + ": " + moved.getMessage());
+            assertEquals(0, client.setMode(Mode.MASTER).getSize(source, sourceHint, OWNER).get());
+            assertEquals(List.of("value"), client.setMode(Mode.MASTER)
+                    .getList(destination, destinationHint, OWNER).get().stream().map(this::str).toList());
+            assertEquals(LockStatus.OK, client.setMode(Mode.MASTER).unlock(source, sourceHint, OWNER).get());
+            assertEquals(LockStatus.OK, client.setMode(Mode.MASTER)
+                    .unlock(destination, destinationHint, OWNER).get());
+            waitForCondition(() -> client.setMode(Mode.BACKUP).getSize(source, sourceHint).get() == 0
+                            && client.setMode(Mode.BACKUP).getSize(destination, destinationHint).get() == 1,
+                    REPLICATION_TIMEOUT, Duration.ofMillis(20));
+        }
+    }
 }

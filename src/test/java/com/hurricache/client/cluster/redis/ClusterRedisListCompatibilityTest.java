@@ -16,6 +16,7 @@ package com.hurricache.client.cluster.redis;
 
 import com.hurricache.client.FastCacheAsyncSmartClient;
 import com.hurricache.client.intf.HurriCacheClientInterface;
+import com.hurricache.client.intf.Mode;
 import com.hurricache.client.intf.Variant;
 import com.hurricache.redis.RedisCompatibilityTestBase;
 import org.junit.jupiter.api.DisplayName;
@@ -216,6 +217,12 @@ public class ClusterRedisListCompatibilityTest extends RedisCompatibilityTestBas
         assertEquals(2, grpcList.size());
         assertEquals("b", new String(grpcList.get(0).bytesValue()));
         assertEquals("c", new String(grpcList.get(1).bytesValue()));
+
+        List<Variant> backupList = ((FastCacheAsyncSmartClient) client).setMode(Mode.BACKUP)
+                .getList(key.getBytes(), null, 0, getGrpcTimeout()).get();
+        assertEquals(2, backupList.size());
+        assertEquals("b", new String(backupList.get(0).bytesValue()));
+        assertEquals("c", new String(backupList.get(1).bytesValue()));
     }
 
     @Test

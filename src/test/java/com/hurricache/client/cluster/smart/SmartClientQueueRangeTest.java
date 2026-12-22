@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -28,6 +29,14 @@ public class SmartClientQueueRangeTest extends TestBaseCluster {
 
     private List<String> toStrings(List<Variant> variants) {
         return variants.stream().map(this::str).collect(Collectors.toList());
+    }
+
+    private String debugCall(Callable<?> call) {
+        try {
+            return String.valueOf(call.call());
+        } catch (Exception e) {
+            return "ERROR " + e;
+        }
     }
 
     // =========================================================================
@@ -158,8 +167,26 @@ public class SmartClientQueueRangeTest extends TestBaseCluster {
 
         KeyHintData hint = client.createQueue(key).get();
         assertNotNull(hint);
-
-        Integer added = client.setMode(Mode.MASTER).pushTail(key, hint, items("i", 5)).get();
+        try {
+            waitForCondition(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()
+                    && client.setMode(Mode.MASTER).containsKey(key, hint).get());
+        } catch (AssertionError e) {
+            System.out.println("QUEUE CREATE DEBUG key=" + key + ", hint=" + hint
+                    + ", masterExists=" + debugCall(() -> client.setMode(Mode.MASTER).containsKey(key, hint).get())
+                    + ", backupExists=" + debugCall(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get()));
+            throw e;
+        }
+        Integer added;
+        try {
+            added = client.setMode(Mode.MASTER).pushTail(key, hint, items("i", 5)).get();
+        } catch (ExecutionException e) {
+            System.out.println("QUEUE PUSH DEBUG key=" + key + ", hint=" + hint
+                    + ", masterExists=" + debugCall(() -> client.setMode(Mode.MASTER).containsKey(key, hint).get())
+                    + ", backupExists=" + debugCall(() -> client.setMode(Mode.BACKUP).containsKey(key, hint).get())
+                    + ", masterSize=" + debugCall(() -> client.setMode(Mode.MASTER).getSize(key, hint).get())
+                    + ", backupSize=" + debugCall(() -> client.setMode(Mode.BACKUP).getSize(key, hint).get()));
+            throw e;
+        }
         assertEquals(5, added);
         waitForCondition(() -> client.setMode(Mode.BACKUP).getSize(key, hint).get() == 5);
 

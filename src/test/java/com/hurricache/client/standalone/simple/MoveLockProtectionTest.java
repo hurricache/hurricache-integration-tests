@@ -110,4 +110,30 @@ public class MoveLockProtectionTest extends TestBase {
             assertEquals(LockStatus.OK, client.unlock(destination, OWNER).get());
         }
     }
+
+    @Test
+    void writeAndGlobalLocksOnBothSidesAllowSameOwner() throws Exception {
+        for (LockType lockType : List.of(LockType.WRITE_LOCK, LockType.GLOBAL)) {
+            String source = key("move_lock_both_source_" + lockType);
+            String destination = key("move_lock_both_destination_" + lockType);
+            client.createList(source, List.of(v("value"))).get();
+            client.createList(destination, List.of()).get();
+            assertEquals(LockStatus.OK,
+                    client.lock(source, lockType, OWNER, Duration.ofSeconds(30)).get());
+            assertEquals(LockStatus.OK,
+                    client.lock(destination, lockType, OWNER, Duration.ofSeconds(30)).get());
+
+            assertDenied(move(MoveEndpoint.at(source, 0), MoveEndpoint.at(destination, 0), INTRUDER));
+            assertEquals(1, client.getSize(source, OWNER).get());
+            assertEquals(0, client.getSize(destination, OWNER).get());
+
+            MoveResult moved = move(MoveEndpoint.at(source, 0), MoveEndpoint.at(destination, 0), OWNER).get();
+            assertTrue(moved.isSuccess(), lockType + ": " + moved.getMessage());
+            assertEquals(0, client.getSize(source, OWNER).get());
+            assertEquals(List.of("value"),
+                    client.getList(destination, OWNER).get().stream().map(this::str).toList());
+            assertEquals(LockStatus.OK, client.unlock(source, OWNER).get());
+            assertEquals(LockStatus.OK, client.unlock(destination, OWNER).get());
+        }
+    }
 }
